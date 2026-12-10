@@ -1,0 +1,1157 @@
+# Адмінка сайту «Крипто-Компас» 2.0 (Decap CMS)
+# Вхід через Netlify Identity + Git Gateway.
+# Якщо переїжджаєте з Netlify, замініть блок backend на:
+# backend:
+#   name: github
+#   repo: ВАШ-АКАУНТ/krypto-kompas
+#   branch: main
+#   base_url: https://ВАШ-OAUTH-ПРОКСІ.workers.dev
+# Щоб зміни спочатку йшли на перевірку, а не одразу на сайт, додайте рядок: publish_mode: editorial_workflow
+# Інструкція для команди: /admin/help/
+backend:
+  name: git-gateway
+  branch: main
+locale: uk
+logo_url: /assets/logo.png
+media_folder: uploads
+public_folder: /uploads
+collections:
+  - name: launch
+    label: 1. Потік, місця, ціна (оновлюється найчастіше)
+    description: Дата старту, таймер, скільки місць лишилось, ціна й посилання на оплату.
+    editor:
+      preview: true
+    files:
+      - label: Потік, дати, місця, таймер
+        name: flow
+        file: content/flow.json
+        fields:
+          - label: Номер потоку
+            name: flowNumber
+            widget: number
+            value_type: int
+            min: 1
+            hint: Підставляється в тексти як {flowNumber}, напр. «Набір на {flowNumber}-й потік відкрито»
+          - label: Дата старту (текстом, як на сайті)
+            name: startDate
+            widget: string
+            hint: "Напр.: 2 березня. Скрізь на сайті, у формах і на сторінці «Дякуємо» підставляється як {startDate}"
+          - label: Дата й час старту для таймера
+            name: startISO
+            widget: datetime
+            format: YYYY-MM-DDTHH:mm:ssZ
+            required: false
+            hint: Таймер у першому екрані й унизу рахує до цього моменту. Очистіть поле, і таймер зникне. Час київський
+          - label: Розклад занять (повним рядком)
+            name: lessonTime
+            widget: string
+            hint: "Напр.: вівторок о 19:00 та субота о 10:00. Підставляється у тексти як {lessonTime}"
+          - label: Місць у групі (усього)
+            name: seats
+            widget: number
+            value_type: int
+            min: 1
+            hint: "Підставляється як {seats}. Напр.: 15"
+            max: 500
+          - label: Залишилось місць
+            name: seatsLeft
+            widget: number
+            value_type: int
+            required: false
+            hint: Оновлюйте, коли хтось записується. Порожньо = смужка «Залишилось X з Y» і рядок у стрічці зникають. Не може бути більше, ніж місць у групі
+            max: 500
+          - label: Випускників попередніх потоків
+            name: graduates
+            widget: number
+            value_type: int
+            min: 0
+            hint: Лише реальна цифра. 0 = рядок «випускників» у першому екрані ховається. Слово («випускник/и/ів») підбирається саме
+      - label: Ціна й оплата
+        name: price
+        file: content/price.json
+        fields:
+          - label: Ціна (основна)
+            name: priceMain
+            widget: string
+            hint: "Як написано на сайті. Напр.: 300 $"
+            pattern:
+              - \S
+              - Вкажіть ціну
+          - label: Ціна в гривнях (необов’язково)
+            name: priceAlt
+            widget: string
+            required: false
+            hint: "Напр.: 13 500 грн"
+          - label: Ціна за заняття (необов’язково)
+            name: pricePerLesson
+            widget: string
+            required: false
+            hint: "Напр.: ≈ 21 $ за заняття"
+          - label: Оплата частинами (необов’язково)
+            name: installments
+            widget: string
+            required: false
+            hint: "Напр.: Можна оплатити частинами: monobank, ПриватБанк. Порожньо = не показувати"
+          - label: Гарантія повернення (необов’язково)
+            name: guarantee
+            widget: string
+            required: false
+            hint: Лише якщо гарантія реально діє і збігається з офертою. Порожньо = рядок зникає
+          - label: Посилання на оплату (WayForPay)
+            name: payUrl
+            widget: string
+            required: false
+            hint: Повне посилання на платіжну сторінку. Порожньо = клієнт після заявки бачить «Місце заброньовано», куратор надсилає оплату вручну
+            pattern:
+              - ^https://\S+$
+              - Посилання має починатися з https://
+  - name: social
+    label: 2. Відгуки та питання (FAQ)
+    description: Відгуки (текст, скриншот, фото) і питання з відповідями.
+    editor:
+      preview: true
+    files:
+      - label: Відгуки учасників
+        name: reviews
+        file: content/reviews.json
+        fields:
+          - label: Показувати сірі заглушки, поки немає відгуків
+            name: showPlaceholders
+            widget: boolean
+            default: true
+            hint: Перед запуском вимкніть. Якщо реальних відгуків немає і заглушки вимкнено, весь блок відгуків прихований
+          - label: Відгуки учасників
+            name: reviews
+            widget: list
+            label_singular: відгук
+            summary: "{{fields.name}} {{fields.role}}"
+            add_to_top: true
+            fields:
+              - label: Ім’я
+                name: name
+                widget: string
+                required: false
+                hint: Можна залишити порожнім (тоді покажемо лише підпис нижче)
+              - label: Підпис (хто до курсу)
+                name: role
+                widget: string
+                required: false
+                hint: "Напр.: Учасниця курсу, підприємець, потік 2"
+              - label: Текст відгуку
+                name: text
+                widget: text
+                required: false
+                hint: Довгий текст відображається великою карткою. Порожній рядок = новий абзац. Якщо додаєте лише скриншот, залиште порожнім
+              - label: Цитата-акцент (необов’язково)
+                name: quote
+                widget: text
+                required: false
+                hint: Одна коротка фраза з відгуку, яка покажеться великим шрифтом поруч зі скриншотом. Лише дослівно з відгуку! Працює, коли у відгуку є скриншот, а повного тексту немає
+              - label: Скриншот переписки
+                name: image
+                widget: image
+                required: false
+                choose_url: false
+                hint: Скриншот відгуку (Telegram, Instagram). Приховайте прізвища та аватарки сторонніх людей і майте згоду автора
+              - label: Опис скриншота (для незрячих)
+                name: imageAlt
+                widget: string
+                required: false
+              - label: Фото автора
+                name: photo
+                widget: image
+                required: false
+                choose_url: false
+              - label: Сховати на сайті
+                name: hidden
+                widget: boolean
+                default: false
+                required: false
+      - label: Питання і відповіді (FAQ)
+        name: faq
+        file: content/faq.json
+        fields:
+          - label: Питання і відповіді
+            name: faq
+            widget: list
+            label_singular: питання
+            summary: "{{fields.q}}"
+            hint: "Можна писати {lessonTime}, {startDate}, {seats}, {seatsLeft}, {priceMain}: підставляться автоматично. Порядок змінюється перетягуванням. Прибрати питання: кнопка з хрестиком на картці"
+            fields:
+              - label: Питання
+                name: q
+                widget: string
+              - label: Відповідь
+                name: a
+                widget: text
+  - name: links
+    label: 3. Посилання, заявки, відео, аналітика
+    description: Telegram, оплата, адреса бота, відео експертів, юридичні посилання, Meta Pixel і GA4.
+    editor:
+      preview: true
+    files:
+      - label: Посилання, форми, відео, аналітика
+        name: links
+        file: content/links.json
+        fields:
+          - label: "Контакти: Telegram менеджера"
+            name: telegramUrl
+            widget: string
+            required: false
+            hint: "Напр.: https://t.me/назва. Порожньо = кнопка Telegram не показується"
+            pattern:
+              - ^https://(t\.me|telegram\.me)/\S+$
+              - Має бути посилання виду https://t.me/назва
+          - label: "Контакти: Email"
+            name: email
+            widget: string
+            required: false
+            hint: Показується у футері й у відповіді на помилку форми
+            pattern:
+              - ^[^\s@]+@[^\s@]+\.[^\s@]+$
+              - "Перевірте пошту: має бути name@domain.com"
+          - label: "Контакти: Телефон"
+            name: phone
+            widget: string
+            required: false
+            hint: "Напр.: +380 96 123 45 67"
+            pattern:
+              - ^\+?[0-9 ()\-]{10,20}$
+              - Номер у форматі +380 96 123 45 67
+          - label: "Заявки: адреса, куди надсилаються форми"
+            name: formEndpoint
+            widget: string
+            required: false
+            hint: "Адреса Worker бота + /lead, напр.: https://ftrade-bot.xxx.workers.dev/lead. Порожньо = форми показують помилку (не «успіх»). Заповнюється після деплою бота"
+            pattern:
+              - ^https://\S+$
+              - Посилання має починатися з https://
+          - label: "Заявки: Telegram-бот (посилання)"
+            name: botUrl
+            widget: string
+            required: false
+            hint: "Напр.: https://t.me/ftrade_compass_bot. Кнопка на сторінці «Дякуємо» відкриє бота. Порожньо = кнопка веде на Telegram менеджера"
+            pattern:
+              - ^https://(t\.me|telegram\.me)/\S+$
+              - Має бути посилання виду https://t.me/назва
+          - label: "Заявки: автоперехід у Telegram зі сторінки «Дякуємо» (секунди)"
+            name: thanksRedirectSeconds
+            widget: number
+            value_type: int
+            min: 0
+            required: false
+            hint: 0 = лише кнопка, без автоматичного переходу. Наприклад, 8 = відкриється через 8 с
+            max: 60
+          - label: "Безкоштовне заняття: посилання"
+            name: freeLessonUrl
+            widget: string
+            required: false
+            hint: Куди вести людину після форми. Порожньо = збираємо контакт і надсилаємо вручну
+            pattern:
+              - ^https://\S+$
+              - Посилання має починатися з https://
+          - label: "Відео: звернення експертів"
+            name: expertVideo
+            widget: file
+            required: false
+            choose_url: true
+            hint: Вставте посилання YouTube (краще «за посиланням», unlisted) або Google Drive, або завантажте MP4 до 20 МБ. Порожньо = блок із відео прихований (або показує заглушку, якщо ввімкнені заглушки відгуків)
+          - label: "Відео: обкладинка (необов’язково)"
+            name: expertVideoPoster
+            widget: image
+            required: false
+            hint: Працює лише для MP4. Для YouTube і Drive обкладинку показує сам плеєр
+          - label: "Юридичне: оферта (посилання)"
+            name: offerUrl
+            widget: string
+            required: false
+            hint: Порожньо = якщо вписано власний текст у розділі «Юридичні документи», показується він, інакше відкривається сторінка /oferta/
+            pattern:
+              - ^(https?://\S+|[a-z0-9/_\-.]+)$
+              - Посилання https://… або шлях на сайті, напр. oferta/
+          - label: "Юридичне: політика конфіденційності (посилання)"
+            name: privacyUrl
+            widget: string
+            required: false
+            hint: Порожньо = текст з розділу «Юридичні документи» або вбудований проєкт політики
+            pattern:
+              - ^https://\S+$
+              - Посилання має починатися з https://
+          - label: "Юридичне: умови повернення (посилання)"
+            name: refundUrl
+            widget: string
+            required: false
+            hint: Порожньо = текст з розділу «Юридичні документи»
+            pattern:
+              - ^https://\S+$
+              - Посилання має починатися з https://
+          - label: "Аналітика: Meta Pixel ID"
+            name: metaPixelId
+            widget: string
+            required: false
+            hint: "Лише цифри, напр.: 123456789012345. Порожньо = піксель не підключається"
+            pattern:
+              - ^[0-9]{8,20}$
+              - Meta Pixel ID — це 8–20 цифр
+          - label: "Аналітика: GA4 ID"
+            name: ga4Id
+            widget: string
+            required: false
+            hint: Формат G-XXXXXXXXXX. Порожньо = Google Analytics не підключається
+            pattern:
+              - ^G-[A-Z0-9]{6,12}$
+              - Формат G-XXXXXXXXXX
+  - name: layout
+    label: "4. Блоки сторінки: показ, порядок, Google"
+    description: Які блоки показувати, у якому порядку, назва вкладки й опис для пошуку.
+    editor:
+      preview: false
+    files:
+      - label: Показ і порядок блоків
+        name: sections
+        file: content/sections.json
+        fields:
+          - label: Порядок блоків на сторінці
+            name: sectionOrder
+            widget: list
+            summary: "{{fields.id}}"
+            collapsed: false
+            min: 1
+            hint: "Перетягуйте рядки, щоб змінити порядок. Перший екран, стрічка і відео-знайомство завжди зверху. Якщо якогось блоку немає в списку, він піде в кінець у стандартному порядку. Фон блоків (світлий/темний) прив’язаний до самого блоку: після перестановки перегляньте сайт"
+            field:
+              label: Блок
+              name: id
+              widget: select
+              options:
+                - label: Знайомо («Скоріш за все, ти вже…»)
+                  value: why
+                - label: Головне (помаранчевий блок)
+                  value: statement
+                - label: Для кого
+                  value: audience
+                - label: Експерти
+                  value: experts
+                - label: Програма
+                  value: program
+                - label: Безпека (сейф)
+                  value: vault
+                - label: Графік
+                  value: chart
+                - label: Результати
+                  value: results
+                - label: Формат навчання
+                  value: format
+                - label: Відгуки
+                  value: reviews
+                - label: Дорожня карта
+                  value: next
+                - label: Вартість
+                  value: price
+                - label: Питання (FAQ)
+                  value: faq
+                - label: Фінальний блок
+                  value: contact
+          - label: "Показувати: стрічка під меню"
+            name: showTicker
+            widget: boolean
+            default: true
+            required: false
+            hint: Біжучий рядок «Старт…, 7 тижнів…»
+          - label: "Показувати: картки-теми під першим екраном"
+            name: showFan
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: таймер до старту"
+            name: showCountdown
+            widget: boolean
+            default: true
+            required: false
+            hint: Таймер усе одно зникає, якщо дату старту очищено або вона минула
+          - label: "Показувати: смужку «Залишилось X з Y місць»"
+            name: showSeatBar
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: відео-знайомство з експертами"
+            name: showIntro
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: «Знайомо»"
+            name: showWhy
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: «Головне»"
+            name: showStatement
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: «Для кого»"
+            name: showAudience
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: «Експерти»"
+            name: showExperts
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: «Програма»"
+            name: showProgram
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: «Безпека»"
+            name: showVault
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: «Графік»"
+            name: showChart
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: «Результати»"
+            name: showResults
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: «Формат навчання»"
+            name: showFormat
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: «Відгуки»"
+            name: showReviews
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: «Дорожня карта»"
+            name: showRoad
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: «Вартість»"
+            name: showPrice
+            widget: boolean
+            default: true
+            required: false
+            hint: Якщо сховати, кнопки «Зайняти місце» все одно відкривають форму запису
+          - label: "Показувати: «Питання»"
+            name: showFaq
+            widget: boolean
+            default: true
+            required: false
+          - label: "Показувати: фінальний блок із кнопкою"
+            name: showContact
+            widget: boolean
+            default: true
+            required: false
+      - label: Назва вкладки та опис для Google
+        name: seo
+        file: content/seo.json
+        fields:
+          - label: Назва вкладки браузера (title)
+            name: seoTitle
+            widget: string
+            pattern:
+              - ^.{10,80}$
+              - Від 10 до 80 символів (довше Google обріже)
+            hint: До 60–70 символів. Це текст, який Google показує як заголовок результату
+          - label: Короткий опис для Google (description)
+            name: seoDescription
+            widget: text
+            pattern:
+              - ^[\s\S]{50,170}$
+              - Від 50 до 170 символів
+            hint: "120–160 символів. Google читає цей опис на сторінці. Прев’ю в Telegram/Facebook (картинка og.jpg і підпис) читається з коду сторінки і міняється лише розробником: ця зміна їх не торкається"
+  - name: texts
+    label: 5. Тексти всіх блоків
+    description: "Підстановки в текстах: {startDate} {lessonTime} {seats} {seatsLeft} {flowNumber} {graduates} {priceMain} {priceAlt}."
+    editor:
+      preview: false
+    files:
+      - label: Перший екран
+        name: hero
+        file: content/hero.json
+        fields:
+          - label: Плашка над заголовком
+            name: heroKicker
+            widget: string
+            hint: "{flowNumber} підставить номер потоку"
+          - label: Заголовок
+            name: heroTitle
+            widget: string
+          - label: Слова з підкресленням
+            name: heroUnderline
+            widget: string
+            required: false
+            hint: Мають точно збігатися з частиною заголовка
+          - label: Підзаголовок
+            name: heroSub
+            widget: text
+          - label: "Довіра під кнопками: рядок"
+            name: trustTitle
+            widget: string
+            hint: "Напр.: {graduates} {graduatesWord} попередніх потоків. {graduatesWord} сама ставить правильну форму слова"
+          - label: "Довіра під кнопками: дрібний рядок"
+            name: trustSub
+            widget: string
+          - label: Картки-теми під першим екраном
+            name: fan
+            widget: list
+            label_singular: картку
+            summary: "{{fields.title}}"
+            fields:
+              - label: Назва
+                name: title
+                widget: string
+              - label: Підпис
+                name: text
+                widget: string
+            hint: Рівно 7 карток
+            min: 7
+            max: 7
+      - label: Кнопки, меню, стрічка
+        name: global
+        file: content/texts-global.json
+        fields:
+          - label: "Кнопка: головна (скрізь на сайті)"
+            name: ctaMain
+            widget: string
+            hint: "Скрізь на сайті: «Зайняти місце»"
+          - label: Кнопка безкоштовного заняття
+            name: ctaFree
+            widget: string
+          - label: Кнопка у вікні запису
+            name: ctaPay
+            widget: string
+            hint: "Напр.: Перейти до оплати"
+          - label: Кнопка форми питання
+            name: ctaAsk
+            widget: string
+            hint: "Напр.: Зв’язатися зі мною"
+          - label: Кнопка форми безкоштовного заняття
+            name: ctaFreeSubmit
+            widget: string
+          - label: Кнопка Telegram
+            name: tgBtn
+            widget: string
+            hint: Показується, якщо вписано посилання на Telegram
+          - label: "Меню: Для кого"
+            name: navAudience
+            widget: string
+          - label: "Меню: Програма"
+            name: navProgram
+            widget: string
+          - label: "Меню: Формат"
+            name: navFormat
+            widget: string
+          - label: "Меню: Експерти"
+            name: navExperts
+            widget: string
+          - label: "Меню: Відгуки"
+            name: navReviews
+            widget: string
+          - label: "Меню: Вартість"
+            name: navPrice
+            widget: string
+          - label: "Меню: Питання"
+            name: navFaq
+            widget: string
+          - label: "Стрічка під меню: рядки"
+            name: tickerItems
+            widget: list
+            label_singular: рядок
+            required: false
+            summary: "{{fields.text}}"
+            hint: Можна писати {startDate}, {seatsLeft}, {seats}. Рядок із {seatsLeft} автоматично зникає, якщо лічильник місць порожній. Порожній список = стандартна стрічка
+            field:
+              label: Рядок
+              name: text
+              widget: string
+      - label: Знайомо і «Головне»
+        name: pain
+        file: content/texts-pain.json
+        fields:
+          - label: Підпис блоку «Знайомо»
+            name: painLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок
+            name: painTitle
+            widget: string
+          - label: Вступний рядок
+            name: painLead
+            widget: string
+          - label: Пункти «Скоріш за все, ти вже…»
+            name: painItems
+            widget: list
+            label_singular: пункт
+            summary: "{{fields.text}}"
+            field:
+              label: Пункт
+              name: text
+              widget: text
+          - label: Рядок у «системі координат», сірий
+            name: coordA
+            widget: string
+          - label: Рядок у «системі координат», чорний
+            name: coordB
+            widget: string
+          - label: Підпис оранжевого блоку
+            name: stLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок оранжевого блоку
+            name: stTitle
+            widget: string
+          - label: Вступний абзац
+            name: stIntro
+            widget: text
+          - label: Текст праворуч
+            name: stBody
+            widget: text
+            hint: Звичайний текст. Виділена частина вписується в наступне поле
+          - label: Виділена жирним частина
+            name: stBold
+            widget: string
+          - label: "Крок 1: підпис"
+            name: stStep1Label
+            widget: string
+          - label: "Крок 1: текст"
+            name: stStep1
+            widget: string
+          - label: "Крок 2: підпис"
+            name: stStep2Label
+            widget: string
+          - label: "Крок 2: текст"
+            name: stStep2
+            widget: string
+      - label: Для кого
+        name: audience
+        file: content/texts-audience.json
+        fields:
+          - label: Підпис блоку
+            name: audLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок
+            name: audTitle
+            widget: string
+          - label: Для кого курс
+            name: audItems
+            widget: list
+            label_singular: сегмент
+            summary: "{{fields.title}}"
+            fields:
+              - label: Заголовок
+                name: title
+                widget: string
+              - label: Текст
+                name: text
+                widget: text
+          - label: Заголовок «Кому не підійде»
+            name: notForTitle
+            widget: string
+          - label: Кому курс не підійде
+            name: notFor
+            widget: list
+            label_singular: пункт
+            summary: "{{fields.text}}"
+            field:
+              label: Пункт
+              name: text
+              widget: text
+      - label: Експерти і відео-знайомство
+        name: team
+        file: content/texts-team.json
+        fields:
+          - label: Підпис блоку «Експерти»
+            name: exLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок
+            name: exTitle
+            widget: string
+          - label: Експерти (рівно 3, за кількістю карток)
+            name: experts
+            widget: list
+            label_singular: експерт
+            summary: "{{fields.name}}"
+            fields:
+              - label: Ім’я
+                name: name
+                widget: string
+              - label: Фото
+                name: photo
+                widget: image
+                required: false
+                choose_url: false
+                hint: Вертикальне фото 3:4 (напр. 720×960). Порожньо = залишається фото, вбудоване в сайт
+              - label: Хто він
+                name: role
+                widget: string
+              - label: Цитата під фото
+                name: quote
+                widget: text
+                hint: Лапки «» додаються самі
+              - label: Факти про експерта
+                name: facts
+                widget: list
+                label_singular: факт
+                summary: "{{fields.text}}"
+                field:
+                  label: Факт
+                  name: text
+                  widget: text
+            hint: Рівно 3 експерти, за кількістю фото
+            min: 3
+            max: 3
+          - label: Підпис блоку з відео
+            name: introLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок блоку з відео
+            name: introTitle
+            widget: string
+          - label: Текст блоку з відео
+            name: introText
+            widget: text
+          - label: Підпис-заглушка на відео
+            name: introNote
+            widget: string
+            hint: Видно, поки відео не додано
+      - label: Програма
+        name: program
+        file: content/texts-program.json
+        fields:
+          - label: Підпис блоку
+            name: progLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок
+            name: progTitle
+            widget: string
+            hint: "Якщо змінюєте кількість тем, змініть і тут: «7 тем…»"
+          - label: Вступний абзац
+            name: progIntro
+            widget: text
+          - label: Назва блоку I
+            name: legend1
+            widget: string
+          - label: Назва блоку II
+            name: legend2
+            widget: string
+          - label: Теми курсу
+            name: lessons
+            widget: list
+            label_singular: тему
+            summary: "{{fields.title}}"
+            fields:
+              - label: Блок
+                name: block
+                widget: select
+                options:
+                  - label: Блок I
+                    value: "1"
+                  - label: Блок II
+                    value: "2"
+                default: "1"
+              - label: Назва теми
+                name: title
+                widget: string
+              - label: Ключові слова
+                name: tags
+                widget: list
+                label_singular: слово
+                summary: "{{fields.text}}"
+                field:
+                  label: Слово
+                  name: text
+                  widget: text
+              - label: Результат
+                name: result
+                widget: text
+            hint: Нумерація (01, 02…) ставиться сама. Теми перетягуються
+      - label: Безпека і графік
+        name: media
+        file: content/texts-media.json
+        fields:
+          - label: Підпис блоку «Безпека»
+            name: vaultLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок
+            name: vaultTitle
+            widget: string
+          - label: Текст
+            name: vaultText
+            widget: text
+          - label: Ключові слова
+            name: vaultTags
+            widget: list
+            label_singular: слово
+            summary: "{{fields.text}}"
+            field:
+              label: Слово
+              name: text
+              widget: text
+          - label: Підпис блоку з графіком
+            name: chartLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок
+            name: chartTitle
+            widget: string
+          - label: Текст
+            name: chartIntro
+            widget: text
+          - label: "Легенда: зростання"
+            name: chartUp
+            widget: string
+          - label: "Легенда: падіння"
+            name: chartDown
+            widget: string
+          - label: "Легенда: тренд"
+            name: chartTrend
+            widget: string
+      - label: Результати
+        name: results
+        file: content/texts-results.json
+        fields:
+          - label: Підпис блоку
+            name: resLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок
+            name: resTitle
+            widget: string
+          - label: Чесне попередження, жирно
+            name: honestBold
+            widget: string
+          - label: Чесне попередження, дрібно
+            name: honestSmall
+            widget: string
+          - label: Рядок над картками
+            name: haveLead
+            widget: string
+          - label: Що буде після курсу (картки)
+            name: have
+            widget: list
+            label_singular: картку
+            summary: "{{fields.title}}"
+            fields:
+              - label: Заголовок
+                name: title
+                widget: string
+              - label: Текст
+                name: text
+                widget: text
+            hint: Остання картка завжди темна, акцентна
+          - label: Рядок над списком
+            name: understandLead
+            widget: string
+          - label: Що ти будеш розуміти
+            name: understand
+            widget: list
+            label_singular: пункт
+            summary: "{{fields.title}}"
+            fields:
+              - label: Заголовок
+                name: title
+                widget: string
+              - label: Текст
+                name: text
+                widget: text
+      - label: Формат і «Після оплати»
+        name: format
+        file: content/texts-format.json
+        fields:
+          - label: Підпис блоку
+            name: fmtLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок
+            name: fmtTitle
+            widget: string
+          - label: Вступний абзац
+            name: fmtIntro
+            widget: text
+          - label: Кроки навчання
+            name: steps
+            widget: list
+            label_singular: крок
+            summary: "{{fields.title}}"
+            fields:
+              - label: Заголовок
+                name: title
+                widget: string
+              - label: Текст
+                name: text
+                widget: text
+            hint: Номери («Крок 1») ставляться самі
+          - label: Підсумковий рядок під кроками
+            name: route
+            widget: string
+          - label: Заголовок «Як проходитиме навчання»
+            name: fmtListTitle
+            widget: string
+          - label: Деталі формату
+            name: fmtList
+            widget: list
+            label_singular: пункт
+            summary: "{{fields.title}}"
+            fields:
+              - label: Заголовок
+                name: title
+                widget: string
+              - label: Текст
+                name: text
+                widget: text
+            hint: "Можна використовувати {seats}, {startDate}, {lessonTime}, {flowNumber}: підставляться самі"
+          - label: Заголовок «Що відбувається після оплати»
+            name: afterTitle
+            widget: string
+          - label: Кроки після оплати
+            name: after
+            widget: list
+            label_singular: крок
+            summary: "{{fields.title}}"
+            fields:
+              - label: Заголовок
+                name: title
+                widget: string
+              - label: Текст
+                name: text
+                widget: text
+            hint: "Можна використовувати {seats}, {startDate}, {lessonTime}, {flowNumber}: підставляться самі"
+      - label: Відгуки (заголовок) і дорожня карта
+        name: road
+        file: content/texts-road.json
+        fields:
+          - label: Підпис блоку відгуків
+            name: revLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок блоку відгуків
+            name: revTitle
+            widget: string
+          - label: Підпис дорожньої карти
+            name: roadLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок дорожньої карти
+            name: roadTitle
+            widget: string
+          - label: Етапи дорожньої карти
+            name: roadSteps
+            widget: list
+            label_singular: етап
+            summary: "{{fields.title}}"
+            fields:
+              - label: Заголовок
+                name: title
+                widget: string
+              - label: Текст
+                name: text
+                widget: text
+            hint: Перший етап — «Ти тут»
+          - label: Підсумок внизу карти
+            name: roadFinal
+            widget: string
+      - label: Ціна і фінальний блок
+        name: textsprice
+        file: content/texts-price.json
+        fields:
+          - label: Заголовок блоку ціни
+            name: priceTitle
+            widget: string
+          - label: Рядок про старт
+            name: priceStart
+            widget: string
+            hint: "Можна використовувати {seats}, {startDate}, {lessonTime}, {flowNumber}: підставляться самі"
+          - label: Що входить у ціну
+            name: priceIncl
+            widget: list
+            label_singular: пункт
+            summary: "{{fields.text}}"
+            field:
+              label: Пункт
+              name: text
+              widget: text
+          - label: Підпис над ціною
+            name: priceLabel
+            widget: string
+          - label: Фінальні фрази «Не потрібно…»
+            name: finalNots
+            widget: list
+            label_singular: фразу
+            summary: "{{fields.text}}"
+            field:
+              label: Фразу
+              name: text
+              widget: text
+          - label: Заголовок картки внизу
+            name: finalTitle
+            widget: string
+          - label: Рядок у картці внизу
+            name: finalNote
+            widget: string
+            hint: "Можна використовувати {seats}, {startDate}, {lessonTime}, {flowNumber}: підставляться самі"
+      - label: "Форми: тексти і згода"
+        name: textsfaq
+        file: content/texts-faq.json
+        fields:
+          - label: Підпис блоку FAQ
+            name: faqLabel
+            widget: string
+            hint: "Показується над заголовком у дужках, напр.: ( Програма ). Дужки додаються самі"
+          - label: Заголовок FAQ
+            name: faqTitle
+            widget: string
+          - label: "Форма питання: заголовок"
+            name: askTitle
+            widget: string
+          - label: "Форма питання: текст"
+            name: askText
+            widget: text
+          - label: "Форми «Питання» і «Безкоштовне заняття»: текст згоди"
+            name: askConsent
+            widget: text
+            hint: "Це підпис біля обов’язкової галочки. Посилання на документи: [політикою конфіденційності](privacy), [договором оферти](offer), [умовами повернення](refund)"
+          - label: "Вікно запису: текст згоди"
+            name: joinConsent
+            widget: text
+            hint: "Підпис біля галочки у вікні запису на курс. Посилання: [договором оферти](offer), [політикою конфіденційності](privacy)"
+          - label: "Форма питання: після відправки, заголовок"
+            name: askSentTitle
+            widget: string
+          - label: "Форма питання: після відправки, текст"
+            name: askSentText
+            widget: text
+          - label: "Вікно запису: заголовок"
+            name: joinTitle
+            widget: string
+          - label: "Вікно запису: текст"
+            name: joinText
+            widget: text
+          - label: "Вікно запису: рядок із ціною"
+            name: joinSum
+            widget: string
+            hint: "Можна використовувати {seats}, {startDate}, {lessonTime}, {flowNumber}: підставляться самі"
+          - label: "Вікно запису: після відправки, заголовок"
+            name: joinSentTitle
+            widget: string
+          - label: "Вікно запису: після відправки, текст"
+            name: joinSentText
+            widget: text
+          - label: "Безкоштовне заняття: заголовок"
+            name: freeTitle
+            widget: string
+          - label: "Безкоштовне заняття: текст"
+            name: freeText
+            widget: text
+          - label: "Безкоштовне заняття: після відправки, заголовок"
+            name: freeSentTitle
+            widget: string
+          - label: "Безкоштовне заняття: після відправки, текст"
+            name: freeSentText
+            widget: text
+      - label: Сторінка «Дякуємо»
+        name: thanks
+        file: content/texts-thanks.json
+        fields:
+          - label: "Запис на курс: заголовок"
+            name: joinTitle
+            widget: string
+            hint: "Можна використовувати {name}: підставиться ім’я з форми"
+          - label: "Запис на курс: текст"
+            name: joinText
+            widget: text
+          - label: "Безкоштовне заняття: заголовок"
+            name: freeTitle
+            widget: string
+          - label: "Безкоштовне заняття: текст"
+            name: freeText
+            widget: text
+          - label: "Питання: заголовок"
+            name: questionTitle
+            widget: string
+          - label: "Питання: текст"
+            name: questionText
+            widget: text
+          - label: "Без форми (прямий перехід): заголовок"
+            name: genericTitle
+            widget: string
+          - label: "Без форми: текст"
+            name: genericText
+            widget: text
+          - label: Кнопка Telegram
+            name: btnTelegram
+            widget: string
+          - label: Кнопка «Повернутися на сайт»
+            name: btnHome
+            widget: string
+          - label: Текст, якщо Telegram не підключено
+            name: noTelegram
+            widget: text
+          - label: Підпис автопереходу
+            name: redirectNote
+            widget: string
+            hint: "Використовуйте {sec}: залишок секунд"
+          - label: Кнопка «Скасувати» автопереходу
+            name: redirectCancel
+            widget: string
+          - label: Заголовок «Що буде далі»
+            name: stepsTitle
+            widget: string
+          - label: Кроки
+            name: steps
+            widget: list
+            label_singular: крок
+            summary: "{{fields.title}}"
+            fields:
+              - label: Заголовок
+                name: title
+                widget: string
+              - label: Текст
+                name: text
+                widget: text
+            hint: У тексті можна писати {startDate} і {lessonTime}
+  - name: legal
+    label: 6. Футер і юридичні документи
+    description: Футер, дисклеймер, власні тексти оферти, політики й умов повернення.
+    editor:
+      preview: false
+    files:
+      - label: Футер і юридичні тексти
+        name: footer
+        file: content/texts-footer.json
+        fields:
+          - label: Назва у футері
+            name: footBrand
+            widget: string
+          - label: Дисклеймер
+            name: disclaimer
+            widget: text
+          - label: Копірайт
+            name: copyright
+            widget: string
+          - label: Договір оферти (власний текст)
+            name: legalOffer
+            widget: text
+            required: false
+            hint: Кожен рядок — абзац, «## » на початку = підзаголовок. Якщо заповнено і поле «оферта (посилання)» порожнє, у вікні показується цей текст замість сторінки /oferta/. Порожньо = відкривається сторінка /oferta/
+          - label: Політика конфіденційності (власний текст)
+            name: legalPrivacy
+            widget: text
+            required: false
+            hint: Кожен рядок — абзац, «## » на початку = підзаголовок. Порожньо = показується вбудований проєкт політики, складений за офертою клієнта. Його має переглянути юрист
+          - label: Умови повернення коштів (власний текст)
+            name: legalRefund
+            widget: text
+            required: false
+            hint: Кожен рядок — абзац, «## » на початку = підзаголовок. Має збігатися з офертою і відповіддю в FAQ

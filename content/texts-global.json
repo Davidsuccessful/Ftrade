@@ -1,0 +1,24 @@
+{
+  "ctaMain": "Зайняти місце",
+  "ctaFree": "Перше заняття безкоштовно",
+  "ctaPay": "Перейти до оплати",
+  "ctaAsk": "Зв’язатися зі мною",
+  "ctaFreeSubmit": "Отримати доступ",
+  "tgBtn": "Написати в Telegram",
+  "navAudience": "Для кого",
+  "navProgram": "Програма",
+  "navFormat": "Формат навчання",
+  "navExperts": "Експерти",
+  "navReviews": "Відгуки",
+  "navPrice": "Вартість",
+  "navFaq": "Питання",
+  "tickerItems": [
+    "Старт {startDate}",
+    "Залишилось {seatsLeft} місць",
+    "7 тижнів",
+    "14 занять",
+    "Живі заняття + підтримка кураторів",
+    "Група до {seats} учасників",
+    "Binance, Bybit, TradingView"
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "flowNumber": 3,
+  "startDate": "2 березня",
+  "startISO": "2027-03-02T19:00:00+02:00",
+  "lessonTime": "вівторок о 19:00 та субота о 10:00",
+  "seats": 15,
+  "seatsLeft": 7,
+  "graduates": 23
+}

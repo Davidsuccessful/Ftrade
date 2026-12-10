@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>(function(){var t='light';try{t=localStorage.getItem('kk-theme')||'light'}catch(e){}document.documentElement.setAttribute('data-theme',t)})();</script>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#F6F3EE">
+<title>Дякуємо за заявку · Крипто-Компас</title>
+<link rel="icon" href="../assets/logo.png">
+<link rel="stylesheet" href="../assets/sub.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="../" aria-label="Крипто-Компас, на головну"><img src="../assets/logo.png" alt="" width="36" height="36"><span>Крипто-Компас</span></a>
+    <a class="back" href="../">На головну</a>
+    <button class="theme" id="themeBtn" type="button" aria-label="Змінити тему">Тема</button>
+  </div>
+</header>
+
+<main>
+  <section class="thanks">
+    <div class="wrap">
+      <div class="th-card">
+        <div class="th-ok" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+        <h1 id="thTitle">Дякуємо! Заявку отримано</h1>
+        <p class="th-lead" id="thText">Відкрий Telegram і натисни Start, щоб ми могли швидко з тобою зв’язатися.</p>
+        <div class="th-actions">
+          <a class="btn btn-primary" id="thTg" href="#" target="_blank" rel="noopener" hidden>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 4 3 11l6 2.5L11 20l3.5-4.5L19 19z"/><path d="M9 13.5 19 6"/></svg>
+            <span id="thTgLabel">Відкрити Telegram</span>
+          </a>
+          <a class="btn btn-ghost" id="thHome" href="../">Повернутися на сайт</a>
+        </div>
+        <p class="th-note" id="thNoTg" hidden>Куратор зв’яжеться з тобою за вказаним телефоном найближчим часом.</p>
+        <p class="th-note" id="thRedirect" hidden><span id="thRedirectText"></span> <button type="button" id="thCancel">Скасувати</button></p>
+
+        <h2 class="th-steps-title" id="thStepsTitle">Що буде далі</h2>
+        <ol class="th-steps" id="thSteps">
+          <li><span class="n">1</span><div><h3>Відкрий Telegram</h3><p>Натисни кнопку вище й Start у чаті. Так ми з’єднаємо заявку з твоїм акаунтом.</p></div></li>
+          <li><span class="n">2</span><div><h3>Куратор зв’яжеться з тобою</h3><p>Відповімо на питання й підкажемо наступні кроки.</p></div></li>
+          <li><span class="n">3</span><div><h3>Старт <span class="sd">2 березня</span></h3><p>Заняття проходять так: <span class="lt">вівторок о 19:00 та субота о 10:00</span> за Києвом.</p></div></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <p>© 2026 F.Trade. Курс має виключно освітній характер і не є інвестиційною рекомендацією.</p>
+    <p><a href="../oferta/">Публічна оферта</a></p>
+  </div>
+</footer>
+
+<script>
+(function(){
+  const $ = id => document.getElementById(id);
+  const q = new URLSearchParams(location.search);
+  const src = ['join','free','question'].includes(q.get('src')) ? q.get('src') : '';
+  const leadId = (q.get('lead') || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+
+  /* theme */
+  const root = document.documentElement, tb = $('themeBtn');
+  const sync = () => { const d = root.dataset.theme === 'dark'; tb.textContent = d ? 'Світла' : 'Темна'; tb.setAttribute('aria-pressed', d); };
+  tb.addEventListener('click', () => { const n = root.dataset.theme === 'dark' ? 'light' : 'dark'; root.dataset.theme = n; try { localStorage.setItem('kk-theme', n); } catch(e){} sync(); });
+  sync();
+
+  /* дані заявки, які залишила форма на головній */
+  let lead = {};
+  try { lead = JSON.parse(sessionStorage.getItem('kk-lead') || '{}') || {}; } catch(e){}
+  const name = String(lead.name || '').trim().split(/\s+/)[0];
+
+  const get = u => fetch(u, {cache:'no-cache'}).then(r => r.ok ? r.json() : {}).catch(() => ({}));
+  Promise.all([get('../content/flow.json'), get('../content/links.json'), get('../content/texts-thanks.json')]).then(([flow, links, T]) => {
+    const C = Object.assign({}, flow, links);
+    const tok = s => String(s).replace(/\{(\w+)\}/g, (m, k) => (k === 'name' ? (name || '') : (C[k] !== undefined && C[k] !== '' ? C[k] : m)));
+    const has = v => v !== undefined && v !== null && String(v).trim() !== '';
+
+    /* заголовок і текст за типом заявки */
+    const key = src || 'generic';
+    let title = has(T[key + 'Title']) ? T[key + 'Title'] : '', text = has(T[key + 'Text']) ? T[key + 'Text'] : '';
+    if (title){
+      if (!name) title = title.replace(/,?\s*\{name\}/g, '');
+      $('thTitle').textContent = tok(title);
+    }
+    if (text) $('thText').textContent = tok(text);
+    if (has(T.btnTelegram)) $('thTgLabel').textContent = T.btnTelegram;
+    if (has(T.btnHome)) $('thHome').textContent = T.btnHome;
+    if (has(T.noTelegram)) $('thNoTg').textContent = T.noTelegram;
+    if (has(T.stepsTitle)) $('thStepsTitle').textContent = T.stepsTitle;
+    if (Array.isArray(T.steps) && T.steps.length){
+      const ol = $('thSteps'); ol.innerHTML = '';
+      T.steps.forEach((s, i) => {
+        const li = document.createElement('li'), n = document.createElement('span'), d = document.createElement('div'), h = document.createElement('h3'), p = document.createElement('p');
+        n.className = 'n'; n.textContent = String(i + 1); h.textContent = tok(s.title || ''); p.textContent = tok(s.text || '');
+        d.append(h, p); li.append(n, d); ol.append(li);
+      });
+    } else {
+      document.querySelectorAll('.sd').forEach(e => { if (has(C.startDate)) e.textContent = C.startDate; });
+      document.querySelectorAll('.lt').forEach(e => { if (has(C.lessonTime)) e.textContent = C.lessonTime; });
+    }
+
+    /* куди веде кнопка: бот із прив'язкою заявки або звичайний Telegram */
+    let tg = '';
+    if (has(C.botUrl)){
+      tg = String(C.botUrl).trim();
+      if (leadId) tg += (tg.includes('?') ? '&' : '?') + 'start=site_' + leadId;
+    } else if (has(C.telegramUrl)) tg = String(C.telegramUrl).trim();
+    if (tg){
+      const a = $('thTg'); a.href = tg; a.hidden = false;
+      const secs = parseInt(C.thanksRedirectSeconds, 10);
+      if (secs > 0){
+        let left = secs, timer = null;
+        const note = $('thRedirect'), txt = $('thRedirectText');
+        const label = () => tok(has(T.redirectNote) ? T.redirectNote : 'Telegram відкриється автоматично через {sec} с.').replace('{sec}', left);
+        txt.textContent = label(); note.hidden = false;
+        if (has(T.redirectCancel)) $('thCancel').textContent = T.redirectCancel;
+        timer = setInterval(() => { left -= 1; if (left <= 0){ clearInterval(timer); location.href = tg; } else txt.textContent = label(); }, 1000);
+        $('thCancel').addEventListener('click', () => { clearInterval(timer); note.hidden = true; });
+      }
+    } else $('thNoTg').hidden = false;
+
+    /* аналітика: Lead спрацьовує тут, а не у формі, і лише один раз на заявку */
+    const fireKey = 'kk-lead-fired-' + (leadId || lead.t || 'x');
+    let fired = false; try { fired = !!sessionStorage.getItem(fireKey); } catch(e){}
+    const isLead = !!(leadId || lead.t) && !fired;
+    if (C.metaPixelId){
+      !function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';n.queue=[];t=b.createElement(e);t.async=!0;t.src=v;s=b.getElementsByTagName(e)[0];s.parentNode.insertBefore(t,s)}(window,document,'script','https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', C.metaPixelId); fbq('track', 'PageView');
+      if (isLead) fbq('track', 'Lead', {form: src || 'unknown'});
+    }
+    if (C.ga4Id){
+      const s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(C.ga4Id); document.head.append(s);
+      window.dataLayer = window.dataLayer || []; window.gtag = function(){ dataLayer.push(arguments); };
+      gtag('js', new Date()); gtag('config', C.ga4Id);
+      if (isLead) gtag('event', 'generate_lead', {form: src || 'unknown'});
+    }
+    if (isLead){ try { sessionStorage.setItem(fireKey, '1'); } catch(e){} }
+    $('thTg').addEventListener('click', () => { try { if (window.fbq) fbq('trackCustom', 'telegram_click'); if (window.gtag) gtag('event', 'telegram_click'); } catch(e){} });
+  });
+})();
+</script>
+</body>
+</html>
