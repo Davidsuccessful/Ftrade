@@ -9,8 +9,10 @@
 # Щоб зміни спочатку йшли на перевірку, а не одразу на сайт, додайте рядок: publish_mode: editorial_workflow
 # Інструкція для команди: /admin/help/
 backend:
-  name: git-gateway
+  name: github
+  repo: Davidsuccessful/Ftrade
   branch: main
+  base_url: https://ftrade-leads.meldanyk0.workers.dev
 locale: uk
 logo_url: /assets/logo.png
 media_folder: uploads
