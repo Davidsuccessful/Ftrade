@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /admin/
+Disallow: /thanks/
+
+# TODO: після підключення домену ftrade.com замінити адресу
+Sitemap: https://ftradecourse.netlify.app/sitemap.xml
